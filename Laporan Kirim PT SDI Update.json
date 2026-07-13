@@ -1,0 +1,319 @@
+{
+  "name": "Laporan Kirim PT SDI Update",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Laporan Kirim Update",
+        "formDescription": "Form Laporan Kirim Update\nFormat : nama_pt - nama_barang (jumlah unit)\n(tidak perlu isi jumlah jika barang hanya 1)\nContoh 1 : PT SDI - SENSOR LEVEL (2 UNIT)\nContoh 2 : PT SDI - MOTOR INNOMOTICS 3KW 4P B3, RELAY OMRON (2 UNIT)",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nama File"
+            },
+            {
+              "fieldLabel": "Upload Gambar",
+              "fieldType": "file"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        96,
+        0
+      ],
+      "id": "2d84bc9d-e481-45b0-a2c6-ed69da21b65a",
+      "name": "On form submission",
+      "webhookId": "d6c08fd3-b56f-4a2d-bb66-1783118b7379"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mengambil data form dan binary gambar langsung secara absolut dari source awal\nconst items = $('On form submission').all(); \nconst result = [];\n\nconst sekarang = new Date();\nconst tanggalStr = sekarang.toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });\nconst waktuStr = sekarang.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' });\n\n// === LOGIKA HITUNG LIVE DARI GOOGLE SHEETS (SINTAKS N8N TERBARU) ===\n// Mengambil total data baris yang berhasil dibaca dari Google Sheets, lalu ditambah 1\nconst totalBarisExisting = $('Cek Baris Terakhir').all().length;\nconst noUrutGlobal = totalBarisExisting + 1;\n\nfor (let item of items) {\n  let namaInput = 'tanpa_nama';\n  if (item.json) {\n    for (let key in item.json) {\n      if (typeof item.json[key] === 'string' && key !== 'formMode' && key !== 'submittedAt') {\n        namaInput = item.json[key];\n        break;\n      }\n    }\n  }\n  namaInput = namaInput.replace(/\\s*-\\s*/g, ' - ');\n\n  if (item.binary) {\n    const binaryKeys = Object.keys(item.binary);\n    binaryKeys.forEach((key, index) => {\n      const file = item.binary[key];\n      const indeksGambar = index + 1; \n\n      result.push({\n        json: {\n          tanggal_waktu: `${tanggalStr} ${waktuStr}`,\n          no_urut: noUrutGlobal,          // Menyimpan nomor urut hasil live-check\n          nama_input: namaInput,\n          indeksGambar: indeksGambar,\n          is_baris_pertama: indeksGambar === 1 ? true : false\n        },\n        binary: {\n          data_gambar: {\n            ...file\n          }\n        }\n      });\n    });\n  }\n}\n\nreturn result;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "f7a79210-2ac3-4739-903b-5ed0736d4eea",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "data_gambar",
+        "name": "={{ $('Code in JavaScript').item.json.no_urut }}. {{ $('Code in JavaScript').item.json.nama_input }} ({{ $('Code in JavaScript').item.json.indeksGambar }})",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "198iPTtA2UsPtve38A3wgbxazXwnRH7Jt",
+          "mode": "list",
+          "cachedResultName": "7. Juli",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/198iPTtA2UsPtve38A3wgbxazXwnRH7Jt"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        736,
+        128
+      ],
+      "id": "73d2c478-7e85-4fa0-8ca2-cc541e606957",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "Cog9INELE1x2OwjH",
+          "name": "Google Drive KhususKantor5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1gUNwtuqt_R-5ULDXBUppU_Pu4mh9ccElm_FvS8pfX7c",
+          "mode": "list",
+          "cachedResultName": "Laporan Kirim PT. SDI 2026",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gUNwtuqt_R-5ULDXBUppU_Pu4mh9ccElm_FvS8pfX7c/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 117380850,
+          "mode": "list",
+          "cachedResultName": "Juli",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gUNwtuqt_R-5ULDXBUppU_Pu4mh9ccElm_FvS8pfX7c/edit#gid=117380850"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "TIMESTAMP": "={{ $('Code in JavaScript').item.json.tanggal_waktu }}",
+            "NO": "={{ $('Code in JavaScript').item.json.no_urut }}",
+            ".": ".",
+            "NOTE": "={{ $('Code in JavaScript').item.json.no_urut }}. {{ $('Code in JavaScript').item.json.nama_input }}",
+            "KETERANGAN": "={{ $('Code in JavaScript').item.json.nama_input }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "TIMESTAMP",
+              "displayName": "TIMESTAMP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NO",
+              "displayName": "NO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": ".",
+              "displayName": ".",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "KETERANGAN",
+              "displayName": "KETERANGAN",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NOTE",
+              "displayName": "NOTE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        -128
+      ],
+      "id": "0a80a33f-7c95-4f97-9a72-e0236ba20b19",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Lu2R88f6xWJcEncJ",
+          "name": "Sheet KhususKantor"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4bc7b9b8-cd9a-4553-95bb-09ed612ddd06",
+              "leftValue": "={{ $('Code in JavaScript').item.json.is_baris_pertama }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        736,
+        -128
+      ],
+      "id": "f059522d-5e51-4c19-b6ac-131757a061cb",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1gUNwtuqt_R-5ULDXBUppU_Pu4mh9ccElm_FvS8pfX7c",
+          "mode": "list",
+          "cachedResultName": "Laporan Kirim PT. SDI 2026",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gUNwtuqt_R-5ULDXBUppU_Pu4mh9ccElm_FvS8pfX7c/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 117380850,
+          "mode": "list",
+          "cachedResultName": "Juli",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gUNwtuqt_R-5ULDXBUppU_Pu4mh9ccElm_FvS8pfX7c/edit#gid=117380850"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        288,
+        0
+      ],
+      "id": "927472f9-846d-45c1-be9d-00ef7aa850a8",
+      "name": "Cek Baris Terakhir",
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Lu2R88f6xWJcEncJ",
+          "name": "Sheet KhususKantor"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Cek Baris Terakhir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        []
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cek Baris Terakhir": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "719a792e-365b-41ab-8d9d-d07627ebb804",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dc96f10ae7dc95d3c138575ba243a0a167923dbcb524841d451aadf9135d5fb3"
+  },
+  "nodeGroups": [],
+  "id": "fewz2rM4wr10tSkY",
+  "tags": []
+}
